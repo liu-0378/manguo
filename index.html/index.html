@@ -5,34 +5,240 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>六秒心跳指令</title>
     <style>
-        *{margin:0;padding:0;}
-        body{
-            width:100vw;height:100vh;
-            background:#7a3cf0;
-            display:flex;
-            align-items:center;
-            justify-content:center;
-            flex-direction:column;
-            color:white;
-            font-family:sans-serif;
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
         }
-        h1{font-size:50px;margin-bottom:30px;}
-        p{font-size:22px;margin-bottom:40px;}
-        button{
-            padding:15px 50px;
-            font-size:22px;
-            border-radius:30px;
-            border:none;
-            background:white;
-            color:#7a3cf0;
-            font-weight:bold;
-            cursor:pointer;
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #ff416c, #ff4b2b);
+            font-family: "微软雅黑", sans-serif;
+            color: white;
+            text-align: center;
+            overflow: hidden;
+        }
+        .container {
+            padding: 40px 20px;
+            max-width: 700px;
+            margin: 0 auto;
+        }
+        h1 {
+            font-size: 52px;
+            margin-bottom: 15px;
+            text-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            background: rgba(0,0,0,0.25);
+            padding: 15px 25px;
+            border-radius: 15px;
+            margin: 20px 0;
+            font-size: 20px;
+            font-weight: bold;
+        }
+        .game-box {
+            background: rgba(255,255,255,0.15);
+            backdrop-filter: blur(10px);
+            border-radius: 25px;
+            padding: 60px 30px;
+            margin: 30px 0;
+            min-height: 300px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        .timer {
+            font-size: 90px;
+            font-weight: 900;
+            color: #fff123;
+            margin: 15px 0;
+        }
+        .command-text {
+            font-size: 36px;
+            font-weight: bold;
+            line-height: 1.6;
+        }
+        .btn-group {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 30px;
+        }
+        .btn {
+            padding: 16px 45px;
+            border: none;
+            border-radius: 50px;
+            font-size: 22px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.25s;
+        }
+        .btn-start {
+            background: #ffffff;
+            color: #ff416c;
+        }
+        .btn-pass {
+            background: #2ed573;
+            color: white;
+        }
+        .btn-fail {
+            background: #ff3838;
+            color: white;
+        }
+        .btn:hover {
+            transform: scale(1.08);
+        }
+        .page {
+            display: none;
+        }
+        .page.active {
+            display: block;
+        }
+        .tip {
+            margin-top: 20px;
+            font-size: 18px;
+            opacity: 0.9;
         }
     </style>
 </head>
 <body>
-    <h1>六秒心跳指令</h1>
-    <p>综艺互动小游戏 · 试玩页面</p>
-    <button onclick="alert('欢迎进入游戏！')">立即试玩</button>
+    <div class="container">
+        <!-- 首页界面 -->
+        <div id="homePage" class="page active">
+            <h1>六秒心跳指令 💓</h1>
+            <p class="tip">6秒极限反应 · 综艺趣味团队对战小游戏</p >
+            <div class="game-box">
+                <p class="command-text">限时6秒，完成随机趣味指令<br>反应越快，积分越高！</p >
+            </div>
+            <button class="btn btn-start" onclick="startGame()">开始游戏</button>
+        </div>
+
+        <!-- 游戏对战界面 -->
+        <div id="gamePage" class="page">
+            <h1>对战中！</h1>
+            <div class="status-bar">
+                <span>当前得分：<span id="score">0</span></span>
+                <span>剩余回合：<span id="round">10</span></span>
+            </div>
+            <div class="game-box">
+                <div class="timer" id="timer">6</div>
+                <div class="command-text" id="command">准备接收指令！</div>
+            </div>
+            <div class="btn-group">
+                <button class="btn btn-pass" onclick="success()">挑战成功 ✅</button>
+                <button class="btn btn-fail" onclick="fail()">挑战失败 ❌</button>
+            </div>
+        </div>
+
+        <!-- 结算界面 -->
+        <div id="endPage" class="page">
+            <h1>游戏结束！🎉</h1>
+            <div class="game-box">
+                <p class="command-text">最终得分</p >
+                <div class="timer" id="finalScore">0</div>
+            </div>
+            <button class="btn btn-start" onclick="restart()">再来一局</button>
+        </div>
+    </div>
+
+    <script>
+        // 游戏指令库（贴合综艺趣味玩法）
+        const commandList = [
+            "原地转3圈！",
+            "学小猫叫三声！",
+            "比一个超酷的造型！",
+            "快速摸耳朵+跳一下！",
+            "模仿一个表情包表情！",
+            "对着镜头比心！",
+            "快速蹲下再站起来！",
+            "说出一句土味情话！",
+            "做一个可爱wink！",
+            "假装惊讶5秒钟！",
+            "和身边伙伴击掌！",
+            "摆出最自信pose！"
+        ];
+
+        let score = 0;
+        let round = 10;
+        let countdown = 6;
+        let timerInterval;
+
+        // 切换页面
+        function switchPage(pageId) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+        }
+
+        // 开始游戏
+        function startGame() {
+            score = 0;
+            round = 10;
+            document.getElementById('score').innerText = score;
+            document.getElementById('round').innerText = round;
+            switchPage('gamePage');
+            nextCommand();
+        }
+
+        // 下一个随机指令
+        function nextCommand() {
+            if(round <= 0) {
+                gameOver();
+                return;
+            }
+            round--;
+            document.getElementById('round').innerText = round;
+            // 随机抽取指令
+            let randomCmd = commandList[Math.floor(Math.random() * commandList.length)];
+            document.getElementById('command').innerText = randomCmd;
+            // 重置6秒倒计时
+            countdown = 6;
+            document.getElementById('timer').innerText = countdown;
+            clearInterval(timerInterval);
+            timerInterval = setInterval(timeReduce, 1000);
+        }
+
+        // 倒计时走动
+        function timeReduce() {
+            countdown--;
+            document.getElementById('timer').innerText = countdown;
+            if(countdown <= 0) {
+                clearInterval(timerInterval);
+                alert('时间到！本轮挑战失败');
+                nextCommand();
+            }
+        }
+
+        // 挑战成功加分
+        function success() {
+            clearInterval(timerInterval);
+            score += 10;
+            document.getElementById('score').innerText = score;
+            alert('太棒啦！+10分💖');
+            nextCommand();
+        }
+
+        // 挑战失败
+        function fail() {
+            clearInterval(timerInterval);
+            alert('没关系，下一轮加油！');
+            nextCommand();
+        }
+
+        // 游戏结束结算
+        function gameOver() {
+            clearInterval(timerInterval);
+            document.getElementById('finalScore').innerText = score;
+            switchPage('endPage');
+        }
+
+        // 重新开始
+        function restart() {
+            startGame();
+        }
+    </script>
 </body>
 </html>
